@@ -174,14 +174,16 @@ def oracle_daily(today: str, days: int) -> list[dict]:
     return rows
 
 
-def launch_browser(p):
+def launch_browser(p, headed: bool = False):
+    """Playwright Chromium: bundled first, then installed Chrome/Chromium. headed=True opens a visible, slowed-down window."""
     tried = []
+    common = {"headless": not headed, "slow_mo": 350 if headed else 0}
     attempts = [("bundled chromium", {})] + [(f"channel {c}", {"channel": c}) for c in ("chrome", "chromium")]
     attempts += [(f"executable {n}", {"executable_path": shutil.which(n)}) for n in
                  ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable") if shutil.which(n)]
     for label, kw in attempts:
         try:
-            return p.chromium.launch(**kw), label
+            return p.chromium.launch(**common, **kw), label
         except Exception as e:  # noqa: BLE001
             tried.append(f"{label}: {str(e).splitlines()[0][:120]}")
     raise VerifyError("no browser available for UI checks (" + "; ".join(tried) + ")",
@@ -189,19 +191,29 @@ def launch_browser(p):
                       "Use `--no-ui` to check API vs meter only (weaker evidence).")
 
 
-def with_page(port: int, fn):
+def with_page(port: int, fn, headed: bool = False):
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
         raise VerifyError("playwright is not installed", "pip install playwright  (inside .venv), then `python -m playwright install chromium`")
     with sync_playwright() as p:
-        browser, how = launch_browser(p)
+        browser, how = launch_browser(p, headed)
         try:
-            page = browser.new_page(viewport={"width": 1180, "height": 860}, device_scale_factor=2)
+            page = browser.new_page(viewport={"width": 1180, "height": 860}, device_scale_factor=1 if headed else 2)
             page.goto(f"http://127.0.0.1:{port}/", wait_until="load")
             return fn(page), how
         finally:
             browser.close()
+
+
+HIGHLIGHT_JS = """(el) => { el.scrollIntoView({block: 'center'}); el.style.outline = '3px solid #005494'; el.style.background = '#e6eef4'; }"""
+
+
+def show_reading(page) -> None:
+    """Headed mode only: highlight each value the check reads, so an audience can follow along."""
+    cells = page.locator('[data-testid^="kwh-"]')
+    for i in range(cells.count()):
+        cells.nth(i).evaluate(HIGHLIGHT_JS)
 
 
 def read_ui(page) -> dict:
@@ -320,6 +332,8 @@ def cmd_check(a) -> None:
             rows, n_fail, verdict, headline = judge(None)
         else:
             def read_judge_annotate(page):
+                if a.headed:
+                    show_reading(page)
                 ui = read_ui(page)["days"]
                 if a.day:
                     ui = [r for r in ui if r["day"] == a.day]
@@ -327,13 +341,16 @@ def cmd_check(a) -> None:
                 rows, _, verdict, headline = res
                 page.evaluate(ANNOTATE_JS, {"rows": rows, "verdict": verdict, "headline": headline})
                 page.screenshot(path=str(folder / "dashboard.png"), full_page=True)
+                if a.headed:
+                    page.evaluate("window.scrollTo(0, 0)")
+                    page.wait_for_timeout(4000)  # leave the verdict on screen for the audience
                 return res
-            (rows, n_fail, verdict, headline), browser = with_page(port, read_judge_annotate)
+            (rows, n_fail, verdict, headline), browser = with_page(port, read_judge_annotate, headed=a.headed)
             shot = str((folder / "dashboard.png").relative_to(ROOT))
         report = {
             "ok": True, "check": "daily-energy", "verdict": verdict, "headline": headline,
             "meter": METER, "site_tz": api["tz"], "today": today, "tolerance_kwh": a.tolerance_kwh,
-            "layers": {"ui": "dashboard DOM via headless browser" if not a.no_ui else "SKIPPED (--no-ui)", "api": "/api/daily",
+            "layers": {"ui": "dashboard DOM via Playwright (Chromium)" if not a.no_ui else "SKIPPED (--no-ui)", "api": "/api/daily",
                        "oracle": "meter_midnight_reads: the meter's own register at each local midnight"},
             "code_hash": code_hash(), "server": {"port": port, "note": note, "browser": browser},
             "days": rows,
@@ -516,6 +533,7 @@ def main() -> None:
     s.add_argument("--days", type=int, default=7, help=argparse.SUPPRESS)
     s.add_argument("--tolerance-kwh", type=float, default=0.5, help="allowed |API - meter| per day (default 0.5)")
     s.add_argument("--no-ui", action="store_true", help="skip the browser layer (weaker evidence)")
+    s.add_argument("--headed", action="store_true", help="show the browser while it reads the dashboard (for demos; needs a display)")
     s.add_argument("--keep-running", action="store_true", help="leave the app running if check started it")
     s.add_argument("--brief", action="store_true", help="shorter JSON (verdict, summary, next, per-day diffs)")
     s.set_defaults(fn=cmd_check)

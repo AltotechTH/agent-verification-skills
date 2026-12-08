@@ -44,19 +44,30 @@ Ruff, a standard Python linter, finds nothing: the code is valid Python. All fou
 fire, including ones for the hard-coded `+7 hours` and the direct database query. A general linter cannot know these
 rules; your team writes them.
 
-## 5. Verification gate
+## 5. A Playwright browser test
 
 ```bash
-./verify check --all --brief
+../replay/demo.sh e2e
 ```
 
-The check opens the real dashboard and compares each day with the meter's own midnight reading. Every day is
-about 17 kWh short: **FAIL**. Open the screenshot path it prints.
+A browser opens and a Playwright test checks what a person sees: seven days, and Sunday below Saturday.
+It **passes** on the agent's fix (on the original bug it fails). It checks only what its author thought of.
+`HEADED=0 ../replay/demo.sh e2e` runs it without showing the browser.
+
+## 6. Verification gate
+
+```bash
+./verify check --all --brief --headed
+```
+
+The same Playwright engine opens the real dashboard and highlights each number as it reads it. This time
+each day is compared with the meter's own midnight reading. Every day is about 17 kWh short: **FAIL**.
+Open the screenshot path it prints. (Drop `--headed` to run it without a visible browser.)
 
 Why: the meter sends a reading every 15 minutes, and the code took the day's last reading minus its first, so
 the last 15 minutes of every day were never counted.
 
-## 6. Let the agent fix it
+## 7. Let the agent fix it
 
 Start `claude` in `verification-demo/` and paste:
 
@@ -68,9 +79,9 @@ It runs the check, reads the notes in `.claude/skills/verify-energy/`, fixes `ap
 check until it passes. Two hooks keep it honest: static analysis runs after every edit, and it cannot finish
 until the check passes on the current code.
 
-No time or no network? `../replay/demo.sh fix` applies a correct fix, then run step 5 again: **PASS**.
+No time or no network? `../replay/demo.sh fix` applies a correct fix, then run step 6 again: **PASS**.
 
-## 7. Human review
+## 8. Human review
 
 ```bash
 ../replay/demo.sh open

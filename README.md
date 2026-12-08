@@ -24,7 +24,7 @@ The same bug also meets the cheaper gates before verification:
 |---|---|
 | Codebase | `app/meter.py` is the one place that reads the meter, and it refuses a time with no time zone |
 | Static analysis | `ruff` (a standard Python linter) plus four project rules in `tools/check_rules.py`. Ruff passes the agent's fix; all four project rules flag it |
-| Verification | `./verify check --all`: dashboard vs API vs meter, with a screenshot |
+| Verification | A Playwright browser test (`e2e/`) passes the agent's fix. `./verify check --all` uses the same Playwright browser but compares dashboard, API and meter, with a screenshot: it fails |
 | Prose | `CLAUDE.md` and the notes in `.claude/skills/verify-energy/` tell the agent how this app works |
 | Human review | You read the final verdict and the screenshot |
 
@@ -47,6 +47,7 @@ verification-demo/                 the project the agent works in (open Claude C
   app/                             a small web dashboard (Python + SQLite)
     meter.py                       the only code that reads the meter; refuses times without a time zone
   tests/                           unit tests
+  e2e/                             Playwright browser tests: what a person sees on the dashboard
   verify                           the verification command the agent runs
   CLAUDE.md                        the agent's definition of done: "./verify check" must pass
   ruff.toml                        the standard linter's settings
@@ -55,7 +56,7 @@ verification-demo/                 the project the agent works in (open Claude C
   .claude/skills/verify-energy/    the verification skill: instructions, the verify script, notes on each feature
 
 replay/                            kept outside the agent's project, so the agent cannot copy the answer
-  demo.sh                          one command per demo step
+  demo.sh                          one command per demo step (setup, reset, pr, guard, lint, e2e, fix, open)
   scenarios/                       the buggy app, the agent's pull request, a correct fix
   expected/                        what each step should show (screenshots and reports)
 ```

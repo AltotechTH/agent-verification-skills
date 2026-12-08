@@ -6,6 +6,7 @@
 #   ./replay/demo.sh pr        apply the agent's pull request: tests pass, chart looks right, still wrong
 #   ./replay/demo.sh guard     codebase gate: app/meter.py refuses a time without a time zone
 #   ./replay/demo.sh lint      static-analysis gate: ruff, then the project's own rules
+#   ./replay/demo.sh e2e       Playwright browser tests (visible browser; HEADED=0 to hide it)
 #   ./replay/demo.sh fix       skip the agent: apply a correct fix
 #   ./replay/demo.sh open      open the dashboard and the latest evidence screenshot
 #   ./replay/demo.sh status    which version is in app/energy.py, server state
@@ -80,6 +81,12 @@ except NaiveTimeError as e:
     say "static analysis on app/: ruff, then the project rules (the same check the hook runs after every agent edit)"
     $PY tools/check_rules.py || true
     ;;
+  e2e)
+    say "Playwright browser tests: open the dashboard and check what a person sees"
+    ./verify stop >/dev/null 2>&1 || true
+    ./verify start >/dev/null
+    HEADED="${HEADED:-1}" $PY -m pytest e2e -p no:cacheprovider || true
+    ;;
   fix)
     apply fixed
     say "applied a correct fix"
@@ -96,6 +103,6 @@ except NaiveTimeError as e:
     ./verify status
     ;;
   *)
-    sed -n '2,12p' "$0"
+    sed -n '2,13p' "$0"
     ;;
 esac

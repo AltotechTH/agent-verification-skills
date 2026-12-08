@@ -1,0 +1,3 @@
+▶ Playwright browser tests: open the dashboard and check what a person sees
+..                                                                       [100%]
+2 passed in 1.16s
