@@ -33,6 +33,11 @@ which_scenario() {
 
 opener() { command -v xdg-open >/dev/null && echo xdg-open || echo open; }
 
+restart_app() {  # the running app loaded the old app/energy.py; restart it so a browser refresh shows the new code
+  ./verify stop >/dev/null 2>&1 || true
+  ./verify start >/dev/null
+}
+
 case "${1:-help}" in
   setup)
     say "venv + dependencies"
@@ -72,7 +77,8 @@ case "${1:-help}" in
     git --no-pager diff --cached --stat -- app tests 2>/dev/null || true
     git reset -q -- app tests 2>/dev/null || true
     $PY -m pytest | tail -1
-    say "now: ./verify check --all --brief"
+    restart_app
+    say "app restarted with the PR: refresh $URL"
     ;;
   guard)
     say "codebase: ask app/meter.py for a reading at a time with no time zone"
@@ -101,7 +107,8 @@ except NaiveTimeError as e:
     apply fixed
     say "applied a correct fix"
     $PY -m pytest | tail -1
-    say "now: ./verify check --all --brief"
+    restart_app
+    say "app restarted with the fix. Now: ./verify check --all --brief"
     ;;
   open)
     "$(opener)" "$URL" >/dev/null 2>&1 &
