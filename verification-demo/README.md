@@ -1,48 +1,54 @@
-# Verification skills demo: Demo Tower energy dashboard
+# Demo Tower energy dashboard (the project the agent works in)
 
-Agentic Coding Fitness #30 · "Is your AI actually paying off?" · Verification section
-
-A tiny app with a realistic data bug, plus the verification skill that lets a coding agent **prove** its fix instead of claiming it.
-Modelled on Lauren Tan's pstack approach (verification skill + CLI + feature map), adapted for Claude Code.
+A small dashboard with a realistic data bug, plus a verification skill that makes a coding agent **prove** its fix
+instead of just saying "done". Open Claude Code in this folder. To replay the full demo step by step, see
+[`../replay/README.md`](../replay/README.md).
 
 ```
-app/                         the app: stdlib HTTP server, SQLite, daily-energy logic (app/energy.py)
-tests/                       unit tests (written by the same "author" as the code)
-verify                       ./verify ...  -> the CLI the agent drives
+app/                         the dashboard: Python web server, SQLite, daily-energy logic in app/energy.py
+  meter.py                   the only code that reads the meter; refuses times without a time zone
+tests/                       unit tests (pytest)
+e2e/                         Playwright browser tests: what a person sees on the dashboard
+verify                       the verification command the agent runs: ./verify check --all
+CLAUDE.md                    the agent's rules, including "done" means ./verify check passes
+ruff.toml                    settings for ruff, the standard Python linter
+tools/check_rules.py         static analysis: ruff, then four project rules a general linter cannot know
+tools/hooks/                 the Stop hook: the agent cannot finish without a passing check
+.claude/settings.json        turns on two hooks: static analysis after every edit, and the Stop hook
 .claude/skills/verify-energy/
-  SKILL.md                   when and how to verify; definition of done
-  scripts/verify.py          the CLI: doctor, check, api, oracle, ui-read, snapshot, screenshot, cleanup
-  references/features/       feature map: how to reach, drive and prove each feature
-.claude/settings.json        hooks: lint on every edit; block "done" without passing evidence
-tools/check_rules.py         review comments turned into lint rules that say what to do instead
-tools/hooks/                 Stop hook: no evidence, no done
-CLAUDE.md                    project rules for the agent
+  SKILL.md                   when and how the agent verifies, and what its report must show
+  scripts/verify.py          the code behind ./verify (check, doctor, ui-read, screenshot, cleanup and more)
+  references/features/       notes per feature: how to reach it, how to check it, known pitfalls
 ```
 
 ## Quick start
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install playwright pytest
-.venv/bin/python -m playwright install chromium   # or use a system chromium/chrome
-./verify doctor
-./verify check --all          # FAIL on purpose: the dashboard is wrong
-open evidence/*/dashboard.png # annotated screenshot: dashboard vs meter, per day
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m playwright install chromium   # or use an installed Chromium or Chrome
+./verify doctor                                   # checks Python, data, Playwright, browser, port
+./verify check --all --brief                      # FAIL on purpose: the dashboard disagrees with the meter
+./verify check --all --brief --headed             # the same, with a visible browser
 ```
 
-Then open the folder in Claude Code and ask:
+Each check writes an evidence folder with a marked-up screenshot of the dashboard and a short report.
+
+Then ask Claude Code:
+
 > The facility manager says the dashboard shows Sunday using more energy than Saturday, but the building is closed on Sundays. Fix it.
 
-## The idea in one paragraph
+## How the check decides
 
-`pytest` is green and the diff looks plausible, so is it done? The verify skill runs the real app, reads what a user
-sees, and compares it with an independent truth (the meter's own midnight register reads). It writes evidence
-(JSON + annotated screenshot) and tells the agent which layer is wrong. Hooks make "done" mean "PASS for this exact code".
+Tests pass and the diff looks plausible, but is it right? `./verify check` starts the real app, reads the numbers
+on the dashboard with Playwright, and compares each day with something the app never computes: the electricity
+meter's own reading at each midnight. If they disagree, it says which part is wrong (the page, the API or the
+calculation) and where to look. The Stop hook means "done" only counts when this check passes on the current code.
 
-## Build your own
+## Other commands
 
-1. A CLI your agent can drive: start, health, read what the user sees, compare with something the code did not compute, write evidence, clean up. JSON output, `--help`, errors that say what to do.
-2. A feature map: per feature, how a user reaches it, how to drive it, what proves it works, gotchas.
-3. A SKILL.md that defines done as a passing check, plus hooks that enforce it.
-4. Each time you correct the same mistake twice, add a lint rule whose message tells the agent the fix.
-
-pstack users: `/create-verification-skill` generates the first three for your app.
+```bash
+python3 -m pytest                    # unit tests
+python3 -m pytest e2e                # Playwright browser tests (the app must be running: ./verify start)
+python3 tools/check_rules.py         # static analysis: ruff, then the project rules
+./verify --help                      # every verify command
+```

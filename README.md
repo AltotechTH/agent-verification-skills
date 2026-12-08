@@ -10,7 +10,8 @@ The ideas come from Lauren Tan's talks and her pstack skills (sources below).
 
 A building's energy dashboard shows Sunday using more energy than Saturday, but the building is closed on Sundays.
 
-1. **The agent's fix.** It counts days in Bangkok time instead of UTC. The tests pass and the chart looks right.
+1. **The agent's fix.** It counts days in Bangkok time instead of UTC. The unit tests pass, a Playwright browser
+   test of the dashboard passes, and the chart looks right.
 2. **Verification.** `./verify check` opens the real dashboard and compares every day with the electricity meter's
    own midnight reading, a number the app never computes. Every day is about 17 kWh short, so the check fails.
 3. **Why 17 kWh.** The meter sends a reading every 15 minutes. The code took the day's last reading minus its first,
