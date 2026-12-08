@@ -1,0 +1,111 @@
+{
+  "ok": true,
+  "check": "daily-energy",
+  "verdict": "PASS",
+  "headline": "verify-energy \u00b7 PASS \u00b7 7/7 days match the meter's midnight reads (tolerance 0.5 kWh) \u00b7 2026-12-08 14:51:11",
+  "meter": "MDB-1",
+  "site_tz": "Asia/Bangkok",
+  "today": "2026-12-08",
+  "tolerance_kwh": 0.5,
+  "layers": {
+    "ui": "dashboard DOM via headless browser",
+    "api": "/api/daily",
+    "oracle": "meter_midnight_reads: the meter's own register at each local midnight"
+  },
+  "code_hash": "854791288150",
+  "server": {
+    "port": 8765,
+    "note": "restarted: app/ code changed since the server started",
+    "browser": "channel chrome"
+  },
+  "days": [
+    {
+      "day": "2026-12-01",
+      "weekday": "Tue",
+      "ui_kwh": 3626.0,
+      "api_kwh": 3626.0,
+      "oracle_kwh": 3625.9,
+      "diff_kwh": 0.1,
+      "diff_pct": 0.0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "day": "2026-12-02",
+      "weekday": "Wed",
+      "ui_kwh": 3637.0,
+      "api_kwh": 3637.0,
+      "oracle_kwh": 3637.0,
+      "diff_kwh": 0.0,
+      "diff_pct": 0.0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "day": "2026-12-03",
+      "weekday": "Thu",
+      "ui_kwh": 3641.7,
+      "api_kwh": 3641.7,
+      "oracle_kwh": 3641.7,
+      "diff_kwh": 0.0,
+      "diff_pct": 0.0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "day": "2026-12-04",
+      "weekday": "Fri",
+      "ui_kwh": 3630.4,
+      "api_kwh": 3630.4,
+      "oracle_kwh": 3630.4,
+      "diff_kwh": 0.0,
+      "diff_pct": 0.0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "day": "2026-12-05",
+      "weekday": "Sat",
+      "ui_kwh": 1794.3,
+      "api_kwh": 1794.3,
+      "oracle_kwh": 1794.3,
+      "diff_kwh": 0.0,
+      "diff_pct": 0.0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "day": "2026-12-06",
+      "weekday": "Sun",
+      "ui_kwh": 1437.7,
+      "api_kwh": 1437.7,
+      "oracle_kwh": 1437.7,
+      "diff_kwh": 0.0,
+      "diff_pct": 0.0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "day": "2026-12-07",
+      "weekday": "Mon",
+      "ui_kwh": 3961.1,
+      "api_kwh": 3961.1,
+      "oracle_kwh": 3961.1,
+      "diff_kwh": 0.0,
+      "diff_pct": 0.0,
+      "status": "PASS",
+      "problems": []
+    }
+  ],
+  "summary": {
+    "pass": 7,
+    "fail": 0,
+    "max_abs_diff_kwh": 0.1
+  },
+  "next": "All days match the meter's own midnight reads. Attach the evidence folder to your report.",
+  "evidence": {
+    "dir": "evidence/20261208-145110-daily-energy",
+    "screenshot": "evidence/20261208-145110-daily-energy/dashboard.png",
+    "report": "evidence/20261208-145110-daily-energy/report.json"
+  }
+}

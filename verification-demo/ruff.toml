@@ -1,0 +1,8 @@
+# Standard Python linter (ruff) for the agent's code: app/, tools/, tests/.
+# The project's own rules, which a general linter cannot know, live in tools/check_rules.py.
+line-length = 160
+target-version = "py310"
+
+[lint]
+# F: pyflakes (undefined names, unused imports), B: likely bugs, DTZ: datetimes without a time zone
+select = ["F", "B", "DTZ"]

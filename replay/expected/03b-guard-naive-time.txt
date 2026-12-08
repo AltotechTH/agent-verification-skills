@@ -1,0 +1,2 @@
+▶ codebase: ask app/meter.py for a reading at a time with no time zone
+NaiveTimeError: 2026-12-07T00:00:00 has no time zone. Readings are stored in UTC and a day is the site's local day, so a naive time silently depends on the machine's clock settings. Build boundaries with app.meter.local_day_window(conn, meter_id, day).

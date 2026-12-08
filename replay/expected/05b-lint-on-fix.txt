@@ -1,0 +1,2 @@
+1. ruff (standard Python linter): no findings
+2. Project rules: 0 finding(s) in 5 files

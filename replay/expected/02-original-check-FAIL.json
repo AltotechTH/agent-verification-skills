@@ -1,0 +1,125 @@
+{
+  "ok": true,
+  "check": "daily-energy",
+  "verdict": "FAIL",
+  "headline": "verify-energy \u00b7 FAIL \u00b7 0/7 days match the meter's midnight reads (tolerance 0.5 kWh) \u00b7 2026-12-08 14:51:04",
+  "meter": "MDB-1",
+  "site_tz": "Asia/Bangkok",
+  "today": "2026-12-08",
+  "tolerance_kwh": 0.5,
+  "layers": {
+    "ui": "dashboard DOM via headless browser",
+    "api": "/api/daily",
+    "oracle": "meter_midnight_reads: the meter's own register at each local midnight"
+  },
+  "code_hash": "cb5c951c96df",
+  "server": {
+    "port": 8765,
+    "note": null,
+    "browser": "channel chrome"
+  },
+  "days": [
+    {
+      "day": "2026-12-01",
+      "weekday": "Tue",
+      "ui_kwh": 3562.4,
+      "api_kwh": 3562.4,
+      "oracle_kwh": 3625.9,
+      "diff_kwh": -63.5,
+      "diff_pct": -1.75,
+      "status": "FAIL",
+      "problems": [
+        "API differs from meter"
+      ]
+    },
+    {
+      "day": "2026-12-02",
+      "weekday": "Wed",
+      "ui_kwh": 3569.6,
+      "api_kwh": 3569.6,
+      "oracle_kwh": 3637.0,
+      "diff_kwh": -67.4,
+      "diff_pct": -1.85,
+      "status": "FAIL",
+      "problems": [
+        "API differs from meter"
+      ]
+    },
+    {
+      "day": "2026-12-03",
+      "weekday": "Thu",
+      "ui_kwh": 3573.3,
+      "api_kwh": 3573.3,
+      "oracle_kwh": 3641.7,
+      "diff_kwh": -68.4,
+      "diff_pct": -1.88,
+      "status": "FAIL",
+      "problems": [
+        "API differs from meter"
+      ]
+    },
+    {
+      "day": "2026-12-04",
+      "weekday": "Fri",
+      "ui_kwh": 3213.2,
+      "api_kwh": 3213.2,
+      "oracle_kwh": 3630.4,
+      "diff_kwh": -417.2,
+      "diff_pct": -11.49,
+      "status": "FAIL",
+      "problems": [
+        "API differs from meter"
+      ]
+    },
+    {
+      "day": "2026-12-05",
+      "weekday": "Sat",
+      "ui_kwh": 1781.3,
+      "api_kwh": 1781.3,
+      "oracle_kwh": 1794.3,
+      "diff_kwh": -13.0,
+      "diff_pct": -0.72,
+      "status": "FAIL",
+      "problems": [
+        "API differs from meter"
+      ]
+    },
+    {
+      "day": "2026-12-06",
+      "weekday": "Sun",
+      "ui_kwh": 2089.2,
+      "api_kwh": 2089.2,
+      "oracle_kwh": 1437.7,
+      "diff_kwh": 651.5,
+      "diff_pct": 45.32,
+      "status": "FAIL",
+      "problems": [
+        "API differs from meter"
+      ]
+    },
+    {
+      "day": "2026-12-07",
+      "weekday": "Mon",
+      "ui_kwh": 3573.4,
+      "api_kwh": 3573.4,
+      "oracle_kwh": 3961.1,
+      "diff_kwh": -387.7,
+      "diff_pct": -9.79,
+      "status": "FAIL",
+      "problems": [
+        "API differs from meter"
+      ]
+    }
+  ],
+  "summary": {
+    "pass": 0,
+    "fail": 7,
+    "max_abs_diff_kwh": 651.5
+  },
+  "next": "Days are off in both directions, largest around the weekend and Monday. That pattern means energy is landing on the wrong day: check that days are bucketed in the site's local time (sites.tz), not UTC. See references/features/daily-energy.md#gotchas.",
+  "evidence": {
+    "dir": "evidence/20261208-145103-daily-energy",
+    "screenshot": "evidence/20261208-145103-daily-energy/dashboard.png",
+    "report": "evidence/20261208-145103-daily-energy/report.json"
+  }
+}

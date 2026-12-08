@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# Replay the verification demo, one step at a time. Run from anywhere; it works in ../verification-demo.
+# The before/after versions live here, outside the project the agent works in, so the agent cannot copy the answer.
+#   ./replay/demo.sh setup     one-time: venv, Playwright, ruff, browser, demo data, ./verify doctor
+#   ./replay/demo.sh reset     the buggy app from the ticket (Sunday > Saturday), app running
+#   ./replay/demo.sh pr        apply the agent's pull request: tests pass, chart looks right, still wrong
+#   ./replay/demo.sh guard     codebase gate: app/meter.py refuses a time without a time zone
+#   ./replay/demo.sh lint      static-analysis gate: ruff, then the project's own rules
+#   ./replay/demo.sh fix       skip the agent: apply a correct fix
+#   ./replay/demo.sh open      open the dashboard and the latest evidence screenshot
+#   ./replay/demo.sh status    which version is in app/energy.py, server state
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO="${REPO:-$HERE/../verification-demo}"
+SC="$HERE/scenarios"
+cd "$REPO"
+
+say() { printf '\033[1;36m▶ %s\033[0m\n' "$*"; }
+PY=".venv/bin/python"; [ -x "$PY" ] || PY="python3"
+
+apply() {  # $1 = scenario name
+  cp "$SC/energy_$1.py" app/energy.py
+  cp "$SC/test_energy_$1.py" tests/test_energy.py
+  rm -f .verify/agent_edited
+}
+
+which_scenario() {
+  for s in original ai_pr fixed; do cmp -s app/energy.py "$SC/energy_$s.py" && { echo "$s"; return; }; done
+  echo "modified (agent's own edit?)"
+}
+
+opener() { command -v xdg-open >/dev/null && echo xdg-open || echo open; }
+
+case "${1:-help}" in
+  setup)
+    say "venv + dependencies"
+    python3 -m venv .venv
+    .venv/bin/pip install -q -r requirements.txt
+    say "browser for UI checks (skip errors if you have system chromium/chrome)"
+    .venv/bin/python -m playwright install chromium || echo "  -> playwright browser download failed; ./verify will try system chromium/chrome"
+    say "git baseline = original buggy app (so 'git diff' shows exactly what changed)"
+    apply original
+    if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+      git init -q && git add -A && git -c user.name=demo -c user.email=demo@local commit -qm "baseline: Demo Tower dashboard"
+    fi
+    ./verify seed
+    ./verify doctor
+    ;;
+  reset)
+    ./verify cleanup >/dev/null || true
+    apply original
+    rm -rf evidence
+    ./verify start >/dev/null
+    say "original app running at http://127.0.0.1:8765/  (Sunday > Saturday: the bug report)"
+    $PY -m pytest | tail -1
+    ;;
+  pr)
+    apply ai_pr
+    git add -A app tests >/dev/null 2>&1 || true
+    say "applied the agent's PR: 'Use Bangkok local days so weekend totals line up'"
+    git --no-pager diff --cached --stat -- app tests 2>/dev/null || true
+    git reset -q -- app tests 2>/dev/null || true
+    $PY -m pytest | tail -1
+    say "now: ./verify check --all --brief"
+    ;;
+  guard)
+    say "codebase: ask app/meter.py for a reading at a time with no time zone"
+    $PY -c '
+from datetime import datetime
+from app.db import METER_ID, connect
+from app.meter import NaiveTimeError, register_at
+try:
+    register_at(connect(), METER_ID, datetime(2026, 12, 7, 0, 0))
+    print("no error: the guard is missing")
+except NaiveTimeError as e:
+    print(f"NaiveTimeError: {e}")
+'
+    ;;
+  lint)
+    say "static analysis on app/: ruff, then the project rules (the same check the hook runs after every agent edit)"
+    $PY tools/check_rules.py || true
+    ;;
+  fix)
+    apply fixed
+    say "applied a correct fix"
+    $PY -m pytest | tail -1
+    say "now: ./verify check --all --brief"
+    ;;
+  open)
+    "$(opener)" "http://127.0.0.1:8765/" >/dev/null 2>&1 &
+    shot=$($PY -c "import json;print(json.load(open('evidence/latest.json'))['evidence']['screenshot'])" 2>/dev/null || true)
+    [ -n "$shot" ] && "$(opener)" "$shot" >/dev/null 2>&1 &
+    ;;
+  status)
+    echo "app/energy.py scenario: $(which_scenario)"
+    ./verify status
+    ;;
+  *)
+    sed -n '2,12p' "$0"
+    ;;
+esac

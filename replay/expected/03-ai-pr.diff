@@ -1,0 +1,25 @@
+diff --git a/app/energy.py b/app/energy.py
+index 255d4c6..f31fb41 100644
+--- a/app/energy.py
++++ b/app/energy.py
+@@ -5,14 +5,17 @@ import sqlite3
+ 
+ 
+ def daily_energy(conn: sqlite3.Connection, meter_id: str, days: int = 7, today: str | None = None) -> list[dict]:
+-    """Return [{"day": "YYYY-MM-DD", "kwh": float}, ...] for the last `days` complete days before `today`."""
++    """Return [{"day": "YYYY-MM-DD", "kwh": float}, ...] for the last `days` complete days before `today`.
++
++    Days are Bangkok local days (UTC+7), so weekend totals line up with the building's schedule.
++    """
+     rows = conn.execute(
+         """
+-        SELECT date(ts) AS day,
++        SELECT date(ts, '+7 hours') AS day,
+                MAX(kwh_register) - MIN(kwh_register) AS kwh
+         FROM readings
+         WHERE meter_id = ?
+-        GROUP BY date(ts)
++        GROUP BY date(ts, '+7 hours')
+         ORDER BY day
+         """,
+         (meter_id,),
