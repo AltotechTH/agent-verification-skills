@@ -15,6 +15,7 @@ import signal
 import socket
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -203,7 +204,10 @@ def with_page(port: int, fn, headed: bool = False):
             page.goto(f"http://127.0.0.1:{port}/", wait_until="load")
             return fn(page), how
         finally:
-            browser.close()
+            try:
+                browser.close()
+            except Exception:  # noqa: BLE001  the window was closed by hand
+                pass
 
 
 HIGHLIGHT_JS = """(el) => { el.scrollIntoView({block: 'center'}); el.style.outline = '3px solid #005494'; el.style.background = '#e6eef4'; }"""
@@ -214,6 +218,24 @@ def show_reading(page) -> None:
     cells = page.locator('[data-testid^="kwh-"]')
     for i in range(cells.count()):
         cells.nth(i).evaluate(HIGHLIGHT_JS)
+        page.wait_for_timeout(400)
+
+
+def hold_for_audience(page) -> None:
+    """Headed mode only: keep the verdict on screen. In a terminal: until Enter is pressed or the window is closed."""
+    page.evaluate("window.scrollTo(0, 0)")
+    if not sys.stdin.isatty():
+        page.wait_for_timeout(4000)
+        return
+    print("verify: the browser stays on the result. Press Enter here (or close the window) to finish.",
+          file=sys.stderr, flush=True)
+    pressed = threading.Event()
+    threading.Thread(target=lambda: (sys.stdin.readline(), pressed.set()), daemon=True).start()
+    try:
+        while not pressed.is_set() and not page.is_closed():
+            page.wait_for_timeout(250)
+    except Exception:  # noqa: BLE001  the window was closed by hand
+        pass
 
 
 def read_ui(page) -> dict:
@@ -342,8 +364,7 @@ def cmd_check(a) -> None:
                 page.evaluate(ANNOTATE_JS, {"rows": rows, "verdict": verdict, "headline": headline})
                 page.screenshot(path=str(folder / "dashboard.png"), full_page=True)
                 if a.headed:
-                    page.evaluate("window.scrollTo(0, 0)")
-                    page.wait_for_timeout(4000)  # leave the verdict on screen for the audience
+                    hold_for_audience(page)
                 return res
             (rows, n_fail, verdict, headline), browser = with_page(port, read_judge_annotate, headed=a.headed)
             shot = str((folder / "dashboard.png").relative_to(ROOT))
@@ -533,7 +554,7 @@ def main() -> None:
     s.add_argument("--days", type=int, default=7, help=argparse.SUPPRESS)
     s.add_argument("--tolerance-kwh", type=float, default=0.5, help="allowed |API - meter| per day (default 0.5)")
     s.add_argument("--no-ui", action="store_true", help="skip the browser layer (weaker evidence)")
-    s.add_argument("--headed", action="store_true", help="show the browser while it reads the dashboard (for demos; needs a display)")
+    s.add_argument("--headed", action="store_true", help="show the browser while it reads the dashboard and keep it on the result until Enter (for demos; needs a display)")
     s.add_argument("--keep-running", action="store_true", help="leave the app running if check started it")
     s.add_argument("--brief", action="store_true", help="shorter JSON (verdict, summary, next, per-day diffs)")
     s.set_defaults(fn=cmd_check)

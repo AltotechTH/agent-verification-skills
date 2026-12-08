@@ -28,7 +28,7 @@ uv venv && uv pip install -r requirements.txt     # or: python3 -m venv .venv &&
 .venv/bin/python -m playwright install chromium   # or use an installed Chromium or Chrome
 ./verify doctor                                   # checks Python, data, Playwright, browser, port
 ./verify check --all --brief                      # FAIL on purpose: the dashboard disagrees with the meter
-./verify check --all --brief --headed             # the same, with a visible browser
+./verify check --all --brief --headed             # the same, in a visible browser that stays until you press Enter
 ```
 
 Each check writes an evidence folder with a marked-up screenshot of the dashboard and a short report.

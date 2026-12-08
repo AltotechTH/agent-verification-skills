@@ -61,8 +61,9 @@ It **passes** on the agent's fix (on the original bug it fails). It checks only 
 ```
 
 The same Playwright engine opens the real dashboard and highlights each number as it reads it. This time
-each day is compared with the meter's own midnight reading. Every day is about 17 kWh short: **FAIL**.
-Open the screenshot path it prints. (Drop `--headed` to run it without a visible browser.)
+each day is compared with the meter's own midnight reading. The browser stays on the result (a red **FAIL**
+banner, and Meter and Diff columns: every day about 17 kWh short) until you press Enter in the terminal.
+The same picture is saved as the screenshot path it prints. (Drop `--headed` to run it without a visible browser.)
 
 Why: the meter sends a reading every 15 minutes, and the code took the day's last reading minus its first, so
 the last 15 minutes of every day were never counted.
