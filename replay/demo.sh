@@ -18,6 +18,7 @@ cd "$REPO"
 
 say() { printf '\033[1;36m▶ %s\033[0m\n' "$*"; }
 PY=".venv/bin/python"; [ -x "$PY" ] || PY="python3"
+URL="http://127.0.0.1:${VERIFY_PORT:-8765}/"
 
 apply() {  # $1 = scenario name
   cp "$SC/energy_$1.py" app/energy.py
@@ -61,7 +62,7 @@ case "${1:-help}" in
     apply original
     rm -rf evidence
     ./verify start >/dev/null
-    say "original app running at http://127.0.0.1:8765/  (Sunday > Saturday: the bug report)"
+    say "original app running at $URL  (Sunday > Saturday: the bug report)"
     $PY -m pytest | tail -1
     ;;
   pr)
@@ -103,7 +104,7 @@ except NaiveTimeError as e:
     say "now: ./verify check --all --brief"
     ;;
   open)
-    "$(opener)" "http://127.0.0.1:8765/" >/dev/null 2>&1 &
+    "$(opener)" "$URL" >/dev/null 2>&1 &
     shot=$($PY -c "import json;print(json.load(open('evidence/latest.json'))['evidence']['screenshot'])" 2>/dev/null || true)
     [ -n "$shot" ] && "$(opener)" "$shot" >/dev/null 2>&1 &
     ;;
