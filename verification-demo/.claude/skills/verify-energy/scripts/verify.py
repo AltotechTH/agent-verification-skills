@@ -195,7 +195,7 @@ def with_page(port: int, fn, headed: bool = False):
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
-        raise VerifyError("playwright is not installed", "pip install playwright  (inside .venv), then `python -m playwright install chromium`")
+        raise VerifyError("playwright is not installed", "uv pip install -r requirements.txt (or .venv/bin/pip install ...), then `.venv/bin/python -m playwright install chromium`")
     with sync_playwright() as p:
         browser, how = launch_browser(p, headed)
         try:
@@ -393,7 +393,7 @@ def cmd_doctor(a) -> None:
         except VerifyError as e:
             checks.append({"check": "browser", "ok": False, "detail": e.error, "fix": e.fix})
     except ImportError:
-        checks.append({"check": "playwright", "ok": False, "detail": "not installed", "fix": "pip install playwright && python -m playwright install chromium"})
+        checks.append({"check": "playwright", "ok": False, "detail": "not installed", "fix": "uv pip install -r requirements.txt, then .venv/bin/python -m playwright install chromium"})
     st = read_state()
     running = bool(st and pid_alive(st["pid"]) and health(st["port"]))
     checks.append({"check": "server", "ok": True, "detail": f"running on {st['port']}" if running else "not running (check starts it on demand)"})

@@ -39,6 +39,9 @@ cd agent-verification-skills
 ./replay/demo.sh setup      # one time: Python packages, browser, demo data, health check
 ```
 
+Setup uses [uv](https://docs.astral.sh/uv/) when it is installed. Without uv it uses `python3 -m venv`, which on
+Debian and Ubuntu needs the `python3-venv` package.
+
 Then follow [`replay/README.md`](replay/README.md), step by step.
 
 ## What's inside

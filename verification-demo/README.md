@@ -24,7 +24,7 @@ tools/hooks/                 the Stop hook: the agent cannot finish without a pa
 ## Quick start
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+uv venv && uv pip install -r requirements.txt     # or: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m playwright install chromium   # or use an installed Chromium or Chrome
 ./verify doctor                                   # checks Python, data, Playwright, browser, port
 ./verify check --all --brief                      # FAIL on purpose: the dashboard disagrees with the meter
@@ -47,8 +47,8 @@ calculation) and where to look. The Stop hook means "done" only counts when this
 ## Other commands
 
 ```bash
-python3 -m pytest                    # unit tests
-python3 -m pytest e2e                # Playwright browser tests (the app must be running: ./verify start)
+.venv/bin/python -m pytest          # unit tests
+.venv/bin/python -m pytest e2e      # Playwright browser tests (the app must be running: ./verify start)
 python3 tools/check_rules.py         # static analysis: ruff, then the project rules
 ./verify --help                      # every verify command
 ```

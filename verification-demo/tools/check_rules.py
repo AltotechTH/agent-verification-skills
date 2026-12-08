@@ -119,7 +119,7 @@ def main(argv: list[str]) -> int:
     files = [f for t in targets for f in ([t] if t.is_file() else sorted(t.rglob("*.py")))]
     ran, ruff_out = run_ruff(targets)
     if not ran:
-        print("1. ruff (standard Python linter): not installed, skipped (pip install -r requirements.txt)")
+        print("1. ruff (standard Python linter): not installed, skipped (uv pip install -r requirements.txt)")
     else:
         print("1. ruff (standard Python linter): " + ("no findings" if not ruff_out else "findings\n" + ruff_out))
     findings = [x for f in files for x in lint_file(f)]

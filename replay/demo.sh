@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Replay the verification demo, one step at a time. Run from anywhere; it works in ../verification-demo.
 # The before/after versions live here, outside the project the agent works in, so the agent cannot copy the answer.
-#   ./replay/demo.sh setup     one-time: venv, Playwright, ruff, browser, demo data, ./verify doctor
+#   ./replay/demo.sh setup     one-time: venv (uv if installed), Playwright, ruff, browser, demo data, ./verify doctor
 #   ./replay/demo.sh reset     the buggy app from the ticket (Sunday > Saturday), app running
 #   ./replay/demo.sh pr        apply the agent's pull request: tests pass, chart looks right, still wrong
 #   ./replay/demo.sh guard     codebase gate: app/meter.py refuses a time without a time zone
@@ -35,8 +35,17 @@ opener() { command -v xdg-open >/dev/null && echo xdg-open || echo open; }
 case "${1:-help}" in
   setup)
     say "venv + dependencies"
-    python3 -m venv .venv
-    .venv/bin/pip install -q -r requirements.txt
+    if command -v uv >/dev/null 2>&1; then
+      # uv needs neither pip nor python3-venv, and installs into a half-made .venv as it is
+      .venv/bin/python -c '' 2>/dev/null || uv venv -q --allow-existing .venv
+      uv pip install -q --python .venv/bin/python -r requirements.txt
+    elif [ -x .venv/bin/pip ] || python3 -m venv .venv; then
+      .venv/bin/pip install -q -r requirements.txt
+    else
+      echo "  -> could not make a venv. Install uv (https://docs.astral.sh/uv/) and run setup again," >&2
+      echo "     or install your distro's python3-venv package." >&2
+      exit 1
+    fi
     say "browser for UI checks (skip errors if you have system chromium/chrome)"
     .venv/bin/python -m playwright install chromium || echo "  -> playwright browser download failed; ./verify will try system chromium/chrome"
     say "git baseline = original buggy app (so 'git diff' shows exactly what changed)"
